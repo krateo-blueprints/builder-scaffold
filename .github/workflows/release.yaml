@@ -191,7 +191,7 @@ jobs:
     # `tag` is skipped for a pushed tag, and release-preflight for a pre-release; each must have succeeded or been
     # skipped. The results are enumerated, because "not failure" would also let a cancelled job through.
     if: ${{ !cancelled() && needs.resolve.outputs.release == 'true' && (needs.tag.result == 'success' || needs.tag.result == 'skipped') && (needs.release-preflight.result == 'success' || needs.release-preflight.result == 'skipped') }}
-    uses: krateo-platformops/.github/.github/workflows/release-oci.yaml@3ff640fd0dbef64c29b7a63a88b98da7f99e8052 # 1.0.1
+    uses: krateo-platformops/.github/.github/workflows/release-oci.yaml@705b79c738b9ccb78b5070abfe344d3b18850e44 # 2.2.0
     permissions:
       contents: read
       packages: write
