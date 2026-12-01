@@ -19,7 +19,7 @@
 #
 # A released blueprint is then added to the Marketplace's blueprints index
 # (krateo-blueprints/charts publish-chart.yaml), where the portal finds it without a catalog release.
-# That needs a token that may write to krateo-blueprints/charts: the org secret CHARTS_PUBLISH_TOKEN,
+# That needs a token that may write to krateo-blueprints/charts: the org secret PACKAGES_TOKEN,
 # or else RELEASE_FEED_TOKEN. Without one, or for a chart the index would refuse, the jobs say why
 # in a warning and the release stands as it is.
 #
@@ -236,7 +236,7 @@ jobs:
   # the registration: the chart is the release, and nothing about the index may stop it shipping or
   # turn the run red. Every reason not to publish is a ::warning:: and a skip, never a failure.
   #
-  # The token the publisher gets is CHARTS_PUBLISH_TOKEN, the krateo-blueprints org secret meant for
+  # The token the publisher gets is PACKAGES_TOKEN, the krateo-blueprints org secret meant for
   # it, and when that is not set, RELEASE_FEED_TOKEN, the org's existing cross-repository token (it
   # publishes release notes). Whether the second may write to krateo-blueprints/charts depends on
   # how it was issued, and publish-chart.yaml is a called workflow: a job that calls one cannot
@@ -254,14 +254,14 @@ jobs:
       # repository outside the krateo-blueprints org gets neither secret, and stays out of the index.
       - id: token
         env:
-          PUBLISH_TOKEN: ${{ secrets.CHARTS_PUBLISH_TOKEN || secrets.RELEASE_FEED_TOKEN }}
-          WHICH: ${{ secrets.CHARTS_PUBLISH_TOKEN != '' && 'CHARTS_PUBLISH_TOKEN' || 'RELEASE_FEED_TOKEN' }}
+          PUBLISH_TOKEN: ${{ secrets.PACKAGES_TOKEN || secrets.RELEASE_FEED_TOKEN }}
+          WHICH: ${{ secrets.PACKAGES_TOKEN != '' && 'PACKAGES_TOKEN' || 'RELEASE_FEED_TOKEN' }}
           CHARTS_REPO: krateo-blueprints/charts
         run: |
           set -euo pipefail
           echo "ok=false" >> "$GITHUB_OUTPUT"
           if [ -z "$PUBLISH_TOKEN" ]; then
-            echo "::warning::neither CHARTS_PUBLISH_TOKEN nor RELEASE_FEED_TOKEN is set: the chart is released but not added to the Marketplace's blueprints index"; exit 0
+            echo "::warning::neither PACKAGES_TOKEN nor RELEASE_FEED_TOKEN is set: the chart is released but not added to the Marketplace's blueprints index"; exit 0
           fi
           code="$(curl -sS -o "$RUNNER_TEMP/repo.json" -D "$RUNNER_TEMP/headers" -w '%{http_code}' \
                     -H "Authorization: Bearer $PUBLISH_TOKEN" -H 'Accept: application/vnd.github+json' \
@@ -392,4 +392,4 @@ jobs:
       git_tag: ${{ needs.resolve.outputs.version }}
       channel: blueprints
     secrets:
-      PUBLISH_TOKEN: ${{ secrets.CHARTS_PUBLISH_TOKEN || secrets.RELEASE_FEED_TOKEN }}
+      PUBLISH_TOKEN: ${{ secrets.PACKAGES_TOKEN || secrets.RELEASE_FEED_TOKEN }}
