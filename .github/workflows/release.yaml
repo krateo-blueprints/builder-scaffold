@@ -201,9 +201,11 @@ jobs:
       chart_root: "."
       index_channel: blueprints
     secrets:
-      # 2.2.0 documents CHARTS_PUBLISH_TOKEN for this input; release-oci 3.8.0 and later document PACKAGES_TOKEN
-      # instead, so change the name together with the pin.
-      charts_publish_token: ${{ secrets.CHARTS_PUBLISH_TOKEN }}
+      # PACKAGES_TOKEN is this repo's convention and what release-oci 3.8.0+ documents. The pinned 2.2.0 names
+      # CHARTS_PUBLISH_TOKEN in its header, but the input takes a VALUE and never checks which secret it came
+      # from, so the pin constrains nothing here. No `||` fallback on purpose: a silent substitution hides
+      # which credential published, and `secrets.X != ''` is how RELEASE_FEED_TOKEN sat expired for six weeks.
+      charts_publish_token: ${{ secrets.PACKAGES_TOKEN }}
 
   # After the push, deliberately: the chart is the release, and an asset problem must never stop it
   # from shipping. The release carries the registration file stamped with the version it registers,
