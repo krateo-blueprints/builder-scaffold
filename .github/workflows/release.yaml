@@ -199,6 +199,9 @@ jobs:
       chart_version: ${{ needs.resolve.outputs.version }}
       oci_repo: ${{ needs.resolve.outputs.oci_repo }}
       chart_root: "."
+      index_channel: blueprints
+    secrets:
+      charts_publish_token: ${{ secrets.CHARTS_PUBLISH_TOKEN || secrets.RELEASE_FEED_TOKEN }}
 
   # After the push, deliberately: the chart is the release, and an asset problem must never stop it
   # from shipping. The release carries the registration file stamped with the version it registers,
@@ -374,22 +377,3 @@ jobs:
           path: ${{ runner.temp }}/charts-dist/*.tgz
           if-no-files-found: error
           retention-days: 1
-
-  # krateo-blueprints/charts uploads the package to its Releases and merges its entry into the
-  # blueprints channel index on gh-pages, which the Marketplace reads. The token is the one the
-  # token step above tried (see index-package). This job cannot continue-on-error (GitHub refuses
-  # the key on a job that calls a workflow), so what the token step cannot see beforehand, such as
-  # a branch protection on gh-pages or a name collision, still shows here as a failed job; the
-  # chart, its tag and its GitHub release are already out by then.
-  index:
-    needs: [resolve, index-package]
-    if: ${{ !cancelled() && needs.index-package.outputs.publish == 'true' }}
-    uses: krateo-blueprints/charts/.github/workflows/publish-chart.yaml@70095ab05f1c5dc6c8dd39d0b1fdbbc7382a841c # 1.4.3
-    permissions:
-      contents: read
-    with:
-      source_repo: ${{ github.repository }}
-      git_tag: ${{ needs.resolve.outputs.version }}
-      channel: blueprints
-    secrets:
-      PUBLISH_TOKEN: ${{ secrets.CHARTS_PUBLISH_TOKEN || secrets.RELEASE_FEED_TOKEN }}
