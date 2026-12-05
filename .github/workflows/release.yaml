@@ -18,7 +18,7 @@
 # A pull request runs the same checks and releases nothing, so its check says whether the merge can.
 #
 # A released blueprint is then added to the Marketplace's blueprints index
-# (krateo-blueprints/charts publish-chart.yaml), where the portal finds it without a catalog release.
+# (krateo-blueprints/charts publish workflow), where the portal finds it without a catalog release.
 # That needs a token that may write to krateo-blueprints/charts: the org secret PACKAGES_TOKEN,
 # or else RELEASE_FEED_TOKEN. Without one, or for a chart the index would refuse, the jobs say why
 # in a warning and the release stands as it is.
@@ -191,7 +191,7 @@ jobs:
     # `tag` is skipped for a pushed tag, and release-preflight for a pre-release; each must have succeeded or been
     # skipped. The results are enumerated, because "not failure" would also let a cancelled job through.
     if: ${{ !cancelled() && needs.resolve.outputs.release == 'true' && (needs.tag.result == 'success' || needs.tag.result == 'skipped') && (needs.release-preflight.result == 'success' || needs.release-preflight.result == 'skipped') }}
-    uses: krateo-platformops/.github/.github/workflows/release-oci.yaml@3ff640fd0dbef64c29b7a63a88b98da7f99e8052 # 1.0.1
+    uses: krateo-platformops/.github/.github/workflows/release-oci.yaml@705b79c738b9ccb78b5070abfe344d3b18850e44 # 2.2.0
     permissions:
       contents: read
       packages: write
@@ -199,6 +199,9 @@ jobs:
       chart_version: ${{ needs.resolve.outputs.version }}
       oci_repo: ${{ needs.resolve.outputs.oci_repo }}
       chart_root: "."
+      index_channel: blueprints
+    secrets:
+      charts_publish_token: ${{ secrets.PACKAGES_TOKEN || secrets.RELEASE_FEED_TOKEN }}
 
   # After the push, deliberately: the chart is the release, and an asset problem must never stop it
   # from shipping. The release carries the registration file stamped with the version it registers,
@@ -239,7 +242,7 @@ jobs:
   # The token the publisher gets is PACKAGES_TOKEN, the krateo-blueprints org secret meant for
   # it, and when that is not set, RELEASE_FEED_TOKEN, the org's existing cross-repository token (it
   # publishes release notes). Whether the second may write to krateo-blueprints/charts depends on
-  # how it was issued, and publish-chart.yaml is a called workflow: a job that calls one cannot
+  # how it was issued, and the publish workflow is a called workflow: a job that calls one cannot
   # continue-on-error, so a token the publisher is refused would turn this run red after the release
   # shipped. The token is therefore tried here first, read-only, and the index is skipped with a
   # warning unless it may write there.
@@ -310,7 +313,7 @@ jobs:
           fi
           name="$(yq -r '.name' Chart.yaml)"
 
-          # The index refuses what is not a full blueprint (publish-chart.yaml's channel gate). Said
+          # The index refuses what is not a full blueprint (the publish workflow's channel gate). Said
           # here, in this repository's terms, rather than as a red run in krateo-blueprints/charts.
           missing=()
           [ -f values.schema.json ] || missing+=("values.schema.json")
@@ -369,27 +372,8 @@ jobs:
       - if: steps.p.outputs.publish == 'true'
         uses: actions/upload-artifact@v7
         with:
-          # The name and the layout (the .tgz at the root) publish-chart.yaml downloads.
+          # The name and the layout (the .tgz at the root) the publish workflow downloads.
           name: charts-dist
           path: ${{ runner.temp }}/charts-dist/*.tgz
           if-no-files-found: error
           retention-days: 1
-
-  # krateo-blueprints/charts uploads the package to its Releases and merges its entry into the
-  # blueprints channel index on gh-pages, which the Marketplace reads. The token is the one the
-  # token step above tried (see index-package). This job cannot continue-on-error (GitHub refuses
-  # the key on a job that calls a workflow), so what the token step cannot see beforehand, such as
-  # a branch protection on gh-pages or a name collision, still shows here as a failed job; the
-  # chart, its tag and its GitHub release are already out by then.
-  index:
-    needs: [resolve, index-package]
-    if: ${{ !cancelled() && needs.index-package.outputs.publish == 'true' }}
-    uses: krateo-blueprints/charts/.github/workflows/publish-chart.yaml@70095ab05f1c5dc6c8dd39d0b1fdbbc7382a841c # 1.4.3
-    permissions:
-      contents: read
-    with:
-      source_repo: ${{ github.repository }}
-      git_tag: ${{ needs.resolve.outputs.version }}
-      channel: blueprints
-    secrets:
-      PUBLISH_TOKEN: ${{ secrets.PACKAGES_TOKEN || secrets.RELEASE_FEED_TOKEN }}
