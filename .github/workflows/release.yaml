@@ -58,7 +58,7 @@ jobs:
   release-preflight:
     needs: resolve
     if: needs.resolve.outputs.release == 'true' && !contains(needs.resolve.outputs.version, '-')
-    uses: krateo-blueprints/charts/.github/workflows/release-preflight.yaml@70095ab05f1c5dc6c8dd39d0b1fdbbc7382a841c # 1.4.3
+    uses: krateo-blueprints/charts/.github/workflows/release-preflight.yaml@5825f8963e30193120c0460f6c6f31b596bf1ed8 # 1.13.2
     permissions:
       contents: read
     with:
