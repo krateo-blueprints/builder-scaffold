@@ -201,7 +201,9 @@ jobs:
       chart_root: "."
       index_channel: blueprints
     secrets:
-      charts_publish_token: ${{ secrets.PACKAGES_TOKEN || secrets.RELEASE_FEED_TOKEN }}
+      # 2.2.0 documents CHARTS_PUBLISH_TOKEN for this input; release-oci 3.8.0 and later document PACKAGES_TOKEN
+      # instead, so change the name together with the pin.
+      charts_publish_token: ${{ secrets.CHARTS_PUBLISH_TOKEN }}
 
   # After the push, deliberately: the chart is the release, and an asset problem must never stop it
   # from shipping. The release carries the registration file stamped with the version it registers,
